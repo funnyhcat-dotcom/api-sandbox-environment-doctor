@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { auditSandboxEnvironmentDocs, formatReport, parseArgs } from '../src/index.js';
+const good=readFileSync(new URL('../examples/good.md',import.meta.url),'utf8');
+const bad=readFileSync(new URL('../examples/bad.md',import.meta.url),'utf8');
+test('good sandbox environment docs score highly',()=>{const r=auditSandboxEnvironmentDocs(good,{minScore:90});assert.equal(r.passed,true);assert.ok(r.score>=95)});
+test('bad docs fail with recommendations',()=>{const r=auditSandboxEnvironmentDocs(bad,{minScore:80});assert.equal(r.passed,false);assert.ok(r.score<25);assert.ok(r.recommendations.some(x=>x.includes('sandbox/test base URL')))});
+test('warnings catch risky sandbox docs',()=>{const r=auditSandboxEnvironmentDocs('sandbox API key token webhook event PII personal data',{minScore:1});assert.ok(r.warnings.length>=2)});
+test('formats readable report',()=>{assert.match(formatReport(auditSandboxEnvironmentDocs(bad)),/api-sandbox-environment-doctor score/)});
+test('parses args',()=>{assert.deepEqual(parseArgs(['docs.md','--min-score','90','--json']),{file:'docs.md',minScore:90,json:true,help:false,expectFail:false})});
